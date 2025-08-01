@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>iMessage Exporter</title>
+  </head>
+  <body>
+    <div class="app">
+      <div class="sidebar">
+        <div class="header">
+          <h2>Conversations</h2>
+          <button id="backup-btn" class="backup-button">Full Backup</button>
+        </div>
+        <div class="conversation-list" id="conversation-list">
+          <div class="conversation-item">Loading conversations...</div>
+        </div>
+      </div>
+      <div class="main-content">
+        <div class="preview-header">
+          <h3 id="preview-title">Select a conversation</h3>
+        </div>
+        <div class="preview-container" id="preview-container">
+          <div class="preview-placeholder">
+            Select a conversation from the left to preview messages
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/renderer.ts"></script>
+  </body>
+</html>
