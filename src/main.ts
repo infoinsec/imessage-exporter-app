@@ -30,6 +30,11 @@ const createWindow = () => {
 
   // Open the DevTools.
   mainWindow.webContents.openDevTools();
+  
+  // Capture console messages for debugging
+  mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
+    console.log(`[Renderer Console] ${level}: ${message}`);
+  });
 };
 
 // This method will be called when Electron has finished
@@ -130,27 +135,82 @@ ipcMain.handle('get-conversations', async (): Promise<Conversation[]> => {
 });
 
 // Export specific conversation and return HTML content
-ipcMain.handle('export-conversation', async (event, chatId: string): Promise<string> => {
+ipcMain.handle('export-conversation', async (event, chatId: string): Promise<{ html: string; css: string }> => {
   try {
     const tempDir = path.join(__dirname, '../temp-export');
     const filePath = path.join(tempDir, `${chatId}.html`);
     
     // Check if file already exists from previous export
     try {
-      const htmlContent = await fs.readFile(filePath, 'utf-8');
-      return htmlContent;
+      const fullHtmlContent = await fs.readFile(filePath, 'utf-8');
+      
+      // Extract body content and styles separately
+      const bodyMatch = fullHtmlContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+      const styleMatch = fullHtmlContent.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+      
+      if (bodyMatch && styleMatch) {
+        const bodyContent = bodyMatch[1];
+        let styles = styleMatch[1];
+        
+        // Convert CSS custom properties to actual values for Shadow DOM compatibility
+        const cssVariables = {
+          '--border-radius': '25px',
+          '--message-padding': '15px',
+          '--opacity-medium': '0.6',
+          '--opacity-high': '0.75',
+          '--imessage-blue': '#1982FC',
+          '--sent-green': '#65c466',
+          '--received-gray': '#d8d8d8',
+          '--border-width': 'thin',
+          '--background-color': 'transparent',
+          '--text-color': 'black',
+          '--muted-text': 'dimgray'
+        };
+        
+        // Replace var() references with actual values
+        for (const [variable, value] of Object.entries(cssVariables)) {
+          const regex = new RegExp(`var\\(${variable.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`, 'g');
+          styles = styles.replace(regex, value);
+        }
+        
+        // Remove the :root block since we've inlined the variables
+        styles = styles.replace(/:root\s*{[^}]*}/g, '');
+        
+        return {
+          html: bodyContent,
+          css: styles
+        };
+      } else {
+        // If we can't parse properly, return the full HTML as a fallback
+        // but strip out html/head tags to prevent document conflicts
+        const cleanHtml = fullHtmlContent
+          .replace(/<html[^>]*>/gi, '')
+          .replace(/<\/html>/gi, '')
+          .replace(/<head[^>]*>[\s\S]*?<\/head>/gi, '');
+        
+        return {
+          html: cleanHtml,
+          css: ''
+        };
+      }
     } catch {
       // If file doesn't exist, return placeholder
-      return `
-        <div style="text-align: center; padding: 50px; color: #666;">
-          <h3>Loading conversation...</h3>
-          <p>HTML preview for ${chatId} will be displayed here</p>
-        </div>
-      `;
+      return {
+        html: `
+          <div style="text-align: center; padding: 50px; color: #666;">
+            <h3>Loading conversation...</h3>
+            <p>HTML preview for ${chatId} will be displayed here</p>
+          </div>
+        `,
+        css: ''
+      };
     }
   } catch (error) {
     console.error('Error exporting conversation:', error);
-    return `<div style="color: red;">Error loading conversation: ${error.message}</div>`;
+    return {
+      html: `<div style="color: red;">Error loading conversation: ${error.message}</div>`,
+      css: ''
+    };
   }
 });
 

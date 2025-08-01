@@ -96,6 +96,55 @@ body {
   flex: 1;
   overflow-y: auto;
   padding: 20px;
+  background-color: white;
+  color: black;
+  isolation: isolate; /* Create new stacking context to isolate styles */
+}
+
+/* Ensure our UI elements maintain their colors regardless of injected HTML */
+.sidebar,
+.sidebar *,
+.header,
+.header *,
+.conversation-list,
+.conversation-list *,
+.preview-header,
+.preview-header * {
+  color: black !important;
+  background-color: inherit !important;
+}
+
+.header h2 {
+  color: black !important;
+  background-color: transparent !important;  
+}
+
+.conversation-item {
+  color: black !important;
+  background-color: white !important;
+}
+
+.conversation-item * {
+  color: black !important;
+}
+
+.conversation-item.selected {
+  color: white !important;
+  background-color: #007AFF !important;
+}
+
+.conversation-item.selected * {
+  color: white !important;
+}
+
+.backup-button {
+  color: white !important;
+  background-color: #007AFF !important;
+}
+
+.preview-header h3 {
+  color: black !important;
+  background-color: transparent !important;
 }
 
 .preview-placeholder {

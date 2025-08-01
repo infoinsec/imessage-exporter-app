@@ -7,6 +7,22 @@ interface Conversation {
   messageCount: number;
 }
 
+interface ConversationExport {
+  html: string;
+  css: string;
+}
+
+declare global {
+  interface Window {
+    electronAPI: {
+      getConversations: () => Promise<Conversation[]>;
+      exportConversation: (chatId: string) => Promise<ConversationExport>;
+      fullBackup: () => Promise<boolean>;
+      openExternal: (url: string) => Promise<void>;
+    };
+  }
+}
+
 let conversations: Conversation[] = [];
 
 async function loadConversations() {
@@ -71,8 +87,42 @@ async function selectConversation(id: string, name: string) {
     previewContainer.innerHTML = '<div style="text-align: center; padding: 50px;">Loading conversation...</div>';
     
     try {
-      const htmlContent = await window.electronAPI.exportConversation(id);
-      previewContainer.innerHTML = htmlContent;
+      const { html, css } = await window.electronAPI.exportConversation(id);
+      
+      console.log('Debug - HTML length:', html.length);
+      console.log('Debug - CSS length:', css.length);
+      console.log('Debug - CSS preview:', css.substring(0, 200) + '...');
+      
+      // Create a Shadow DOM for complete CSS isolation
+      const shadowHost = document.createElement('div');
+      shadowHost.style.cssText = `
+        width: 100%;
+        height: 100%;
+        overflow-y: auto;
+        background: white;
+        border: 1px solid #ddd;
+      `;
+      
+      const shadowRoot = shadowHost.attachShadow({ mode: 'open' });
+      
+      // Create the isolated content with original styling
+      shadowRoot.innerHTML = `
+        <style>
+          :host {
+            display: block;
+            width: 100%;
+            height: 100%;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+          }
+          ${css}
+        </style>
+        <div class="conversation-content">
+          ${html}
+        </div>
+      `;
+      
+      previewContainer.innerHTML = '';
+      previewContainer.appendChild(shadowHost);
     } catch (error) {
       console.error('Error loading conversation preview:', error);
       previewContainer.innerHTML = '<div style="color: red; text-align: center; padding: 50px;">Error loading conversation</div>';
